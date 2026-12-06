@@ -63,7 +63,7 @@ function extractMetadataFromMenus() {
 
     if (node.uid) {
       const uid = node.uid;
-      if (node.translated_name || node.root_name || node.acronym || node.blurb) {
+      if (node.translated_name || node.root_name || node.acronym || node.blurb || node.root_lang_iso) {
         let existing = metadataMap.get(uid);
         if (!existing) {
           existing = {};
@@ -73,6 +73,7 @@ function extractMetadataFromMenus() {
         if (node.root_name) existing.root_name = node.root_name.trim();
         if (node.acronym) existing.acronym = node.acronym.trim();
         if (node.blurb) existing.blurb = node.blurb.trim();
+        if (node.root_lang_iso) existing.root_lang = node.root_lang_iso.trim();
       }
     }
 
@@ -246,6 +247,15 @@ async function generateSqliteDb() {
     const translations = entry.translations || {};
     const authors = Object.keys(translations);
 
+    const lowerUid = uid.toLowerCase();
+    const resolvedRootLang =
+      meta.root_lang ||
+      (/^(t\d|da\d|da-ot|ma\d|ma-ot|sa\d|sa-|ea\d|ea-)/.test(lowerUid)
+        ? "lzh"
+        : lowerUid.startsWith("arv")
+          ? "san"
+          : "pli");
+
     let primaryTransPlainText = "";
 
     if (authors.length === 0) {
@@ -258,7 +268,7 @@ async function generateSqliteDb() {
           JSON.stringify({}),
           JSON.stringify({}),
           null,
-          "pli"
+          resolvedRootLang
         );
       }
     } else {
@@ -314,7 +324,7 @@ async function generateSqliteDb() {
           JSON.stringify(transSegments),
           JSON.stringify(commentSegments),
           htmlContent,
-          "pli"
+          resolvedRootLang
         );
       }
     }
