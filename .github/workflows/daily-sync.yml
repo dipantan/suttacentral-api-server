@@ -111,6 +111,25 @@ jobs:
           echo "date=${DATE}" >> $GITHUB_OUTPUT
         if: steps.check.outputs.skip_build != 'true'
 
+      - name: Upload database bundle to Cloudflare R2
+        if: success() && steps.check.outputs.skip_build != 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BUCKET: saddhamma-data
+        run: |
+          aws s3 cp public/sutta_db.zip "s3://${R2_BUCKET}/sutta_db.zip" \
+            --endpoint-url "${R2_ENDPOINT}" \
+            --content-type "application/zip" \
+            --cache-control "public, max-age=3600"
+
+          aws s3 cp public/data.json "s3://${R2_BUCKET}/data.json" \
+            --endpoint-url "${R2_ENDPOINT}" \
+            --content-type "application/json" \
+            --cache-control "public, max-age=60"
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         if: success() && steps.check.outputs.skip_build != 'true'
